@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bitácora" />
+  <meta name="theme-color" content="#0F1115" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Bitácora Vehicular</title>
+  <style>
+    :root {
+      --bg: #0F1115;
+      --card: #1A1D24;
+      --border: #2A2F3A;
+      --lime: #A3E635;
+      --lime-dark: #141A0B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --danger: #F87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 84px);
+    }
+    h1, h2, h3, p { margin: 0; }
+    .lime { color: var(--lime); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    input, select {
+      width: 100%; padding: 13px 14px; margin-top: 6px; margin-bottom: 12px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: #12151B; color: var(--text); font-size: 16px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--lime); }
+    button {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-primary { background: var(--lime); color: var(--lime-dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--lime); color: var(--lime); margin-top: 8px; }
+    .btn-danger { background: rgba(248,113,113,0.12); color: var(--danger); margin-top: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .badge {
+      background: rgba(163, 230, 53, 0.15); color: var(--lime);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+    .progress-bg { background: #262B36; height: 10px; border-radius: 999px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { background: var(--lime); height: 100%; transition: width 0.3s; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #14171E; border-top: 1px solid var(--border);
+      display: flex; padding: 10px 8px calc(env(safe-area-inset-bottom) + 10px);
+    }
+    .nav button { background: transparent; color: var(--muted); padding: 6px; font-size: 0.82rem; font-weight: 600; }
+    .nav button.active { color: var(--lime); }
+    .hidden { display: none !important; }
+    .service-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .service-item:last-child { border-bottom: none; padding-bottom: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- VISTA LOGIN -->
+  <div id="view-login">
+    <div style="margin-top: 36px; margin-bottom: 24px;">
+      <h1 class="lime" style="font-size: 1.8rem;">Bitácora Vehicular</h1>
+      <p class="muted" style="margin-top: 4px;">Sincroniza tu garaje en iOS con tu cuenta de Firebase.</p>
+    </div>
+    <div class="card">
+      <label class="muted">Correo electrónico</label>
+      <input type="email" id="email" placeholder="correo@ejemplo.com" autocomplete="email" />
+      <label class="muted">Contraseña</label>
+      <input type="password" id="password" placeholder="Mínimo 6 caracteres" />
+      <button class="btn-primary" id="btn-login">Iniciar sesión</button>
+      <button class="btn-outline" id="btn-register">Crear cuenta nueva</button>
+      <p id="auth-error" style="color: var(--danger); font-size: 0.85rem; margin-top: 10px;"></p>
+    </div>
+  </div>
+
+  <!-- VISTA APP PRINCIPAL -->
+  <div id="view-app" class="hidden">
+    <div class="row" style="margin-bottom: 14px;">
+      <div>
+        <h2 class="lime">Bitácora Vehicular</h2>
+        <p class="muted" id="user-email-label"></p>
+      </div>
+      <select id="vehiculo-selector" style="width: auto; margin: 0; padding: 8px 12px; font-size: 0.88rem;"></select>
+    </div>
+
+    <!-- TAB INICIO -->
+    <div id="tab-inicio">
+      <div class="card" id="card-vehiculo-resumen">
+        <div class="row">
+          <div>
+            <h3 id="v-nombre">Sin vehículos</h3>
+            <p class="muted" id="v-placas">Agrega un vehículo en Garaje</p>
+          </div>
+          <span class="badge" id="v-anio">—</span>
+        </div>
+        <div style="margin-top: 16px;">
+          <div class="row">
+            <span class="muted">Odómetro actual</span>
+            <strong id="v-km" style="font-size: 1.15rem;">0 km</strong>
+          </div>
+          <div class="progress-bg"><div class="progress-fill" id="v-progreso" style="width: 0%;"></div></div>
+          <div class="row">
+            <span class="muted">Próximo servicio</span>
+            <span class="lime" id="v-restante" style="font-weight: 600;">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <p class="muted">Inversión acumulada</p>
+            <h2 id="total-inversion" style="margin-top: 4px;">$0.00</h2>
+          </div>
+          <div style="text-align: right;">
+            <p class="muted">Servicios</p>
+            <h2 id="total-servicios" style="margin-top: 4px;">0</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom: 8px;">Póliza de Seguro</h3>
+        <p class="muted" id="v-seguro-info">No registrada</p>
+        <a id="btn-llamar-seguro" class="hidden" style="display:block; text-align:center; margin-top:12px; padding:12px; border-radius:12px; background:rgba(163,230,53,0.15); color:var(--lime); text-decoration:none; font-weight:700;">Llamar a Siniestros</a>
+      </div>
+    </div>
+
+    <!-- TAB SERVICIOS -->
+    <div id="tab-servicios" class="hidden">
+      <div class="card">
+        <h3 style="margin-bottom: 10px;">Registrar Mantenimiento</h3>
+        <select id="s-categoria">
+          <option value="Motor">Motor / Cambio de aceite</option>
+          <option value="Frenos">Frenos</option>
+          <option value="Llantas">Llantas / Alineación</option>
+          <option value="Suspensión">Suspensión</option>
+          <option value="Transmisión">Transmisión</option>
+          <option value="Verificación">Verificación / Tenencia</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <input type="text" id="s-descripcion" placeholder="Descripción (ej. Cambio de aceite sintético)" />
+        <input type="text" id="s-taller" placeholder="Taller o proveedor" />
+        <div class="row">
+          <input type="number" id="s-km" placeholder="Kilometraje" />
+          <input type="number" id="s-costo" placeholder="Costo ($)" step="0.01" />
+        </div>
+        <input type="date" id="s-fecha" />
+        <button class="btn-primary" id="btn-guardar-servicio">Guardar servicio</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom: 6px;">Historial del vehículo</h3>
+        <div id="lista-servicios"></div>
+      </div>
+    </div>
+
+    <!-- TAB GARAJE -->
+    <div id="tab-garaje" class="hidden">
+      <div class="card">
+        <h3 style="margin-bottom: 10px;">Nuevo Vehículo</h3>
+        <div class="row">
+          <input type="text" id="nv-marca" placeholder="Marca (ej. Nissan)" />
+          <input type="text" id="nv-modelo" placeholder="Modelo (ej. Versa)" />
+        </div>
+        <div class="row">
+          <input type="text" id="nv-anio" placeholder="Año (2024)" />
+          <input type="text" id="nv-placas" placeholder="Placas" />
+        </div>
+        <div class="row">
+          <input type="number" id="nv-km" placeholder="Km actual" />
+          <input type="number" id="nv-intervalo" placeholder="Intervalo (5000)" value="5000" />
+        </div>
+        <button class="btn-primary" id="btn-crear-vehiculo">Agregar al garaje</button>
+      </div>
+
+      <div class="card">
+        <h3>Cuenta y Nube</h3>
+        <p class="muted" style="margin-top: 4px;">Sincronizado en tiempo real con tu app Android.</p>
+        <button class="btn-danger" id="btn-logout">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <div class="nav">
+      <button class="active" data-tab="inicio">Inicio</button>
+      <button data-tab="servicios">Servicios</button>
+      <button data-tab="garaje">Garaje</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2XBdD40mc7cR4lF9AIaApCaHAbrhuqGI",
+      authDomain: "bitacora-vehicular-224b8.firebaseapp.com",
+      projectId: "bitacora-vehicular-224b8",
+      storageBucket: "bitacora-vehicular-224b8.firebasestorage.app",
+      messagingSenderId: "422855868319",
+      appId: "1:422855868319:web:d4fd5edae8250354b987aa"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = initializeFirestore(app, { localCache: persistentLocalCache() });
+
+    let currentUser = null;
+    let vehiculos = [];
+    let servicios = [];
+    let activeVehiculoId = localStorage.getItem("activeVehiculoId") || null;
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+    document.getElementById("s-fecha").valueAsDate = new Date();
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["inicio", "servicios", "garaje"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== btn.dataset.tab);
+        });
+      });
+    });
+
+    const authError = document.getElementById("auth-error");
+    document.getElementById("btn-login").onclick = async () => {
+      authError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+      } catch (e) { authError.textContent = e.message; }
+    };
+    document.getElementById("btn-register").onclick = async () => {
+      authError.textContent = "";
+      try {
+        await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+      } catch (e) { authError.textContent = e.message; }
+    };
+    document.getElementById("btn-logout").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      document.getElementById("view-login").classList.toggle("hidden", !!user);
+      document.getElementById("view-app").classList.toggle("hidden", !user);
+      if (user) {
+        document.getElementById("user-email-label").textContent = user.email;
+        escucharDatos(user.uid);
+      }
+    });
+
+    function escucharDatos(uid) {
+      onSnapshot(collection(db, "usuarios", uid, "vehiculos"), (snap) => {
+        vehiculos = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        if (vehiculos.length && !vehiculos.some(v => String(v.id ?? v.docId) === String(activeVehiculoId))) {
+          activeVehiculoId = String(vehiculos[0].id ?? vehiculos[0].docId);
+          localStorage.setItem("activeVehiculoId", activeVehiculoId);
+        }
+        render();
+      });
+
+      onSnapshot(collection(db, "usuarios", uid, "servicios"), (snap) => {
+        servicios = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        render();
+      });
+    }
+
+    const selector = document.getElementById("vehiculo-selector");
+    selector.onchange = () => {
+      activeVehiculoId = selector.value;
+      localStorage.setItem("activeVehiculoId", activeVehiculoId);
+      render();
+    };
+
+    function render() {
+      selector.innerHTML = vehiculos.map(v => {
+        const vid = String(v.id ?? v.docId);
+        return `<option value="${vid}" ${vid === String(activeVehiculoId) ? "selected" : ""}>${v.marca || ""} ${v.modelo || "Vehículo"}</option>`;
+      }).join("");
+
+      const v = vehiculos.find(item => String(item.id ?? item.docId) === String(activeVehiculoId));
+      const listaEl = document.getElementById("lista-servicios");
+
+      if (!v) {
+        document.getElementById("v-nombre").textContent = "Sin vehículos";
+        listaEl.innerHTML = `<p class="muted">Agrega un vehículo en la pestaña Garaje.</p>`;
+        return;
+      }
+
+      const kmActual = Number(v.kilometrajeActual || 0);
+      const intervalo = Number(v.intervaloServicioKm || 5000);
+      const kmUltimo = Number(v.kilometrajeUltimoServicio || 0);
+      const recorrido = Math.max(0, kmActual - kmUltimo);
+      const restante = Math.max(0, intervalo - recorrido);
+      const pct = Math.min(100, Math.round((recorrido / intervalo) * 100));
+
+      document.getElementById("v-nombre").textContent = `${v.marca || ""} ${v.modelo || ""}`.trim();
+      document.getElementById("v-placas").textContent = v.placas ? `Placas: ${v.placas}` : "Sin placas registradas";
+      document.getElementById("v-anio").textContent = v.anio || "—";
+      document.getElementById("v-km").textContent = `${kmActual.toLocaleString()} km`;
+      document.getElementById("v-progreso").style.width = `${pct}%`;
+      document.getElementById("v-restante").textContent = restante > 0 ? `En ${restante.toLocaleString()} km` : "¡Servicio requerido!";
+
+      const btnTel = document.getElementById("btn-llamar-seguro");
+      if (v.aseguradora || v.numeroPoliza) {
+        document.getElementById("v-seguro-info").textContent = `${v.aseguradora || "Seguro"} • Póliza: ${v.numeroPoliza || "N/A"}`;
+        if (v.telefonoSiniestros) {
+          btnTel.href = `tel:${v.telefonoSiniestros}`;
+          btnTel.classList.remove("hidden");
+        } else btnTel.classList.add("hidden");
+      } else {
+        document.getElementById("v-seguro-info").textContent = "No registrada";
+        btnTel.classList.add("hidden");
+      }
+
+      const servFiltrados = servicios
+        .filter(s => String(s.vehiculoId) === String(v.id ?? v.docId))
+        .sort((a, b) => Number(b.kilometraje || 0) - Number(a.kilometraje || 0));
+
+      const total = servFiltrados.reduce((acc, s) => acc + Number(s.costo || 0), 0);
+      document.getElementById("total-inversion").textContent = `$${total.toLocaleString("es-MX", { minimumFractionDigits: 2 })}`;
+      document.getElementById("total-servicios").textContent = servFiltrados.length;
+
+      listaEl.innerHTML = servFiltrados.length
+        ? servFiltrados.map(s => `
+            <div class="service-item">
+              <div class="row">
+                <strong>${s.categoria || "Servicio"}</strong>
+                <span class="lime">$${Number(s.costo || 0).toFixed(2)}</span>
+              </div>
+              <p class="muted" style="margin-top:2px;">${s.descripcion || ""} ${s.taller ? `• ${s.taller}` : ""}</p>
+              <p class="muted" style="font-size:0.78rem; margin-top:4px;">${s.fecha || ""} • ${Number(s.kilometraje || 0).toLocaleString()} km</p>
+            </div>`).join("")
+        : `<p class="muted" style="padding-top:8px;">Aún no hay servicios para este vehículo.</p>`;
+    }
+
+    document.getElementById("btn-guardar-servicio").onclick = async () => {
+      if (!currentUser || !activeVehiculoId) return;
+      const v = vehiculos.find(item => String(item.id ?? item.docId) === String(activeVehiculoId));
+      const newId = Date.now();
+      const kmServicio = Number(document.getElementById("s-km").value || 0);
+      const vehiculoIdNum = isNaN(Number(activeVehiculoId)) ? activeVehiculoId : Number(activeVehiculoId);
+
+      await setDoc(doc(db, "usuarios", currentUser.uid, "servicios", String(newId)), {
+        id: newId,
+        vehiculoId: vehiculoIdNum,
+        categoria: document.getElementById("s-categoria").value,
+        descripcion: document.getElementById("s-descripcion").value.trim(),
+        taller: document.getElementById("s-taller").value.trim(),
+        kilometraje: kmServicio,
+        costo: Number(document.getElementById("s-costo").value || 0),
+        fecha: document.getElementById("s-fecha").value
+      });
+
+      if (v && kmServicio > Number(v.kilometrajeActual || 0)) {
+        await setDoc(doc(db, "usuarios", currentUser.uid, "vehiculos", String(v.docId)), {
+          kilometrajeActual: kmServicio
+        }, { merge: true });
+      }
+
+      document.getElementById("s-descripcion").value = "";
+      document.getElementById("s-taller").value = "";
+      document.getElementById("s-costo").value = "";
+      document.querySelector('[data-tab="inicio"]').click();
+    };
+
+    document.getElementById("btn-crear-vehiculo").onclick = async () => {
+      if (!currentUser) return;
+      const newId = Date.now();
+      await setDoc(doc(db, "usuarios", currentUser.uid, "vehiculos", String(newId)), {
+        id: newId,
+        marca: document.getElementById("nv-marca").value.trim() || "Vehículo",
+        modelo: document.getElementById("nv-modelo").value.trim(),
+        anio: document.getElementById("nv-anio").value.trim(),
+        placas: document.getElementById("nv-placas").value.trim(),
+        kilometrajeActual: Number(document.getElementById("nv-km").value || 0),
+        intervaloServicioKm: Number(document.getElementById("nv-intervalo").value || 5000),
+        kilometrajeUltimoServicio: Number(document.getElementById("nv-km").value || 0)
+      });
+      activeVehiculoId = String(newId);
+      localStorage.setItem("activeVehiculoId", activeVehiculoId);
+      document.querySelector('[data-tab="inicio"]').click();
+    };
+  </script>
+</body>
+</html>
