@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "422855868319",
+    "project_id": "bitacora-vehicular-224b8",
+    "storage_bucket": "bitacora-vehicular-224b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:422855868319:android:c5290292a5392828b987aa",
+        "android_client_info": {
+          "package_name": "com.mx.edu.uacm.bitacoravehicular"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcEHqPsYb_VGBgVieRceL32B15j89ALQU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

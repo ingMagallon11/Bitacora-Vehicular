@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="black_deep">#101214</color>
+    <color name="graphite">#1C2227</color>
+    <color name="neon_green">#A3FF12</color>
+
+</resources>

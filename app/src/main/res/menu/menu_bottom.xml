@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_inicio"
+        android:icon="@drawable/ic_m_inicio"
+        android:title="Inicio"/>
+
+    <item
+        android:id="@+id/nav_servicios"
+        android:icon="@drawable/ic_m_servicio"
+        android:title="Servicios"/>
+
+    <item
+        android:id="@+id/nav_mapa"
+        android:icon="@drawable/ic_m_mapa"
+        android:title="Mapa"/>
+
+    <item
+        android:id="@+id/nav_perfil"
+        android:icon="@drawable/ic_m_perfil"
+        android:title="Perfil"/>
+
+</menu>
